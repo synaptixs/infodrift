@@ -117,7 +117,21 @@ class DriftOrchestrator:
         *,
         model_version: str | None = None,
         baseline_id: str | None = None,
+        allow_invalid_entity_key: bool = False,
     ) -> None:
+        from drift_monitor.entity_key import EntityKey
+
+        # Accept either <Component>_<Version>::<Region>::<Interface> or <Component>::<Region>::<Interface>
+        if not allow_invalid_entity_key:
+            # Try new format first; fallback to legacy for backward compat
+            try:
+                _ = EntityKey.parse(entity_key)
+            except ValueError:
+                legacy_pattern = r"^(?P<component>[A-Za-z0-9]+)::(?P<region>[A-Za-z0-9]+)::(?P<interface>[A-Za-z0-9_]+)$"
+                import re
+                if not re.match(legacy_pattern, entity_key):
+                    raise
+
         numeric_features = list(numeric_features or [])
         categorical_features = list(categorical_features or [])
         all_features = numeric_features + categorical_features
