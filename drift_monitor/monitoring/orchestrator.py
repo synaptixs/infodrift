@@ -73,6 +73,8 @@ class RunReport:
     tpr_fpr: TPRFPR | None = None
     ttd: dict[str, float] | None = None
     alerts: list[Alert] = field(default_factory=list)
+    # --- NEW: ranking of drifting features by impact on performance drop ---
+    ranked_impact: list[dict[str, float | str]] = field(default_factory=list)
 
 
 class DriftOrchestrator:
@@ -342,6 +344,14 @@ class DriftOrchestrator:
             if a:
                 report.alerts.append(a)
 
+        # Feature impact ranking (attach ranked_impact to report and alerts)
+        try:
+            from drift_monitor.monitoring.entity import enrich_run_report_with_impact
+        except ImportError:
+            def enrich_run_report_with_impact(report: RunReport, entity: Any) -> None:
+                pass
+        if prod_features_df is not None and enrich_run_report_with_impact is not None:
+            enrich_run_report_with_impact(report, ent)
         ent.history[window_id] = {"report": report}
 
         if verbose:
